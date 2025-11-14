@@ -1,4 +1,5 @@
 #include "Arduino.h"
+
 #include "step_motor_speed_controller.h"
 
 volatile uint32_t DDA_cnt_L = 0;
@@ -33,6 +34,9 @@ static void init_timer(void)
 
 static void init_step_motor_pins(void)
 {
+  pinMode(17, OUTPUT);
+  digitalWrite(17, LOW);
+  
   DDRD |= _BV(L_MOTOR_STEP);
   DDRD |= _BV(L_MOTOR_DIR);
   DDRD |= _BV(R_MOTOR_STEP);
@@ -49,15 +53,15 @@ void control_motor_direction(uint8_t l_motor_dir, uint8_t r_motor_dir)
 {
   cli_timer();
   if (l_motor_dir == CW) {
-    PORTD &= ~_BV(L_MOTOR_DIR);
-  } else {
     PORTD |= _BV(L_MOTOR_DIR);
+  } else {
+    PORTD &= ~_BV(L_MOTOR_DIR);
   }
 
   if (r_motor_dir == CW) {
-    PORTD &= ~_BV(R_MOTOR_DIR);
-  } else {
     PORTD |= _BV(R_MOTOR_DIR);
+  } else {
+    PORTD &= ~_BV(R_MOTOR_DIR);
   }
   sei_timer();
 }
