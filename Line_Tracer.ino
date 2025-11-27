@@ -3,28 +3,27 @@
 #include "lane_detector.h"
 
 #define CONTROL_PERIOD_US 1e4
-#define lAPS 3
+#define lAPS 2
 
 const float Ts = CONTROL_PERIOD_US * 1e-6f;
 uint16_t line_data[PIXEL_LENGTH] = {0};
 int16_t ref_lane = 0;
 
+float present_v = 0;
+float max_v = 25;
+
 float L_speed = 0;
 float R_speed = 0;
 
+float max_L_motor_speed = 27;
+float max_R_motor_speed = 27;
+float min_L_motor_speed = 10;
+float min_R_motor_speed = 10;
+
 float prev_err = 0;
-float kp = 0.55;
-float kd = 0.015;
-
-inline void rise_debug_pin(void)
-{
-  PORTB |= _BV(PB7);
-}
-
-inline void fall_debug_pin(void)
-{
-  PORTB &= ~_BV(PB7);
-}
+float kp = 0.75;
+float ki = 0;
+float kd = 0;
 
 void wait_next_period(uint32_t *start_time_us)
 {
@@ -63,14 +62,11 @@ void follow_line(void)
 {
   uint32_t start_time_us = micros() + CONTROL_PERIOD_US;
   uint8_t end_line_cnt = 0;
-
-  float v_ref = 20.0;
+  uint16_t err_integ = 0;
 
   while(1) 
   {
-    rise_debug_pin();
     /* start */
-
     get_line_scan_data(line_data);
 
     if (!detect_lane_center(line_data, lane_center)) {
@@ -78,9 +74,17 @@ void follow_line(void)
       
       if (end_line_cnt >= lAPS) {
         control_motor_speed(0, 0);
-        delay(3000);
-      
-        return;
+        while (1) 
+        {
+          digitalWrite(13, HIGH);
+          digitalWrite(12, HIGH);
+          digitalWrite(11, HIGH);
+          delay(500);
+          digitalWrite(13, LOW);
+          digitalWrite(12, LOW);
+          digitalWrite(11, LOW);
+          delay(500);
+        }
       }
       delay(100);
     }
@@ -90,20 +94,37 @@ void follow_line(void)
     // line_scan_monitor(line_data);
 
     int16_t err = ref_lane - lane_center;
-    float phi = kp * err + kd * (err - prev_err) / Ts;
+    int16_t err_diff = err - prev_err;
+    err_integ += err;
 
-    L_speed = v_ref - phi;
-    R_speed = v_ref + phi;
+    float phi = kp * err + ki * err_integ + kd * (err_diff/Ts);
+
+    L_speed = present_v - phi;
+    R_speed = present_v + phi;
+
+    if (L_speed > max_L_motor_speed)
+      L_speed = max_L_motor_speed;
+    if (R_speed > max_R_motor_speed)
+      R_speed = max_R_motor_speed;
+    if (L_speed < min_L_motor_speed)
+      L_speed = min_L_motor_speed;
+    if (R_speed < min_R_motor_speed)
+      R_speed = min_R_motor_speed;
 
     control_motor_speed(L_speed, R_speed);
 
+    if (present_v < max_v) 
+      present_v += 0.2;
+
     prev_err = err;
 
-    /* end */
-    fall_debug_pin();
 
     /* monitor */
-    Serial.println(err);
+    Serial.print(err);
+    Serial.print(" ");
+    Serial.print(L_speed * rad_per_sec_to_freq);
+    Serial.print(" ");
+    Serial.println(R_speed * rad_per_sec_to_freq);
     
     
     wait_next_period(&start_time_us);
@@ -112,7 +133,13 @@ void follow_line(void)
 
 void setup() 
 {
-  pinMode(13, OUTPUT);  /* 오실로스코프 핀 */
+  pinMode(13, OUTPUT); 
+  pinMode(12, OUTPUT);
+  pinMode(11, OUTPUT); 
+
+  digitalWrite(13, HIGH);
+  digitalWrite(12, HIGH);
+  digitalWrite(11, HIGH);
 
   Serial.begin(115200);
   delay(50);
@@ -123,7 +150,6 @@ void setup()
 
   sei_timer();
   sei();
-
 
   ready_to_start();
   follow_line();

@@ -2,11 +2,14 @@
 
 #include "step_motor_speed_controller.h"
 
+volatile uint32_t L_motor_desired_freq = 0;
+volatile uint32_t R_motor_desired_freq = 0;
+
 volatile uint32_t DDA_cnt_L = 0;
 volatile uint32_t DDA_cnt_R = 0;
 
-volatile uint32_t L_motor_desired_freq = 0;
-volatile uint32_t R_motor_desired_freq = 0;
+volatile uint32_t L_M = 0;
+volatile uint32_t R_M = 0;
 
 static void set_timer_CTC(void)
 {
@@ -72,10 +75,11 @@ void control_motor_speed(float L_motor_speed, float R_motor_speed)
    * 왼쪽 모터와 오른쪽 모터의 속도(rad/s)을 제어한다
    * rad/s를 인자로 받아 정수 형태의 freq로 변환
    */
-  cli_timer();
+  
   L_motor_desired_freq = (uint32_t)(L_motor_speed * rad_per_sec_to_freq + 0.5f);
   R_motor_desired_freq = (uint32_t)(R_motor_speed * rad_per_sec_to_freq + 0.5f);
 
+  cli_timer();
   DDA_cnt_L = 0;
   DDA_cnt_R = 0;
   sei_timer();
@@ -83,32 +87,19 @@ void control_motor_speed(float L_motor_speed, float R_motor_speed)
 
 ISR(TIMER1_COMPA_vect)
 {
+  PORTD &= ~_BV(L_MOTOR_STEP);
+  PORTD &= ~_BV(R_MOTOR_STEP);
+
   DDA_cnt_L += L_motor_desired_freq;
   if (DDA_cnt_L >= f_c) {
     DDA_cnt_L -= f_c;
     PORTD |= _BV(L_MOTOR_STEP);
-    
-    __asm__ __volatile__(
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-    ); //1us delay
-    PORTD &= ~_BV(L_MOTOR_STEP);
   }
 
   DDA_cnt_R += R_motor_desired_freq;
   if (DDA_cnt_R >= f_c) {
     DDA_cnt_R -= f_c;
     PORTD |= _BV(R_MOTOR_STEP);
-    __asm__ __volatile__(
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-      "nop\n\t""nop\n\t""nop\n\t""nop\n\t"
-    ); //1us delay
-    PORTD &= ~_BV(R_MOTOR_STEP);
   }
+
 }

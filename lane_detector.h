@@ -9,9 +9,9 @@
 #define DIFF_WINDOW_WIDTH 3
 
 #define THR_EDGE 20
-#define THR_BLACK 300
+#define THR_BLACK 800
 #define THR_LANE_WIDTH_DIFF 0.8f
-#define THR_LANE_CENTER_DIFF 50
+#define THR_LANE_CENTER_DIFF 20
 
 extern uint8_t sensor_width;
 extern uint16_t sensor_mean_val;

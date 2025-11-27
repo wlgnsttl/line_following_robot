@@ -19,16 +19,11 @@
 
 #define TIMER_1   					TCNT1
 #define f_c									20000
-#define rad_per_sec_to_freq	254.6479f
+#define rad_per_sec_to_freq	254.648f  //A4988//
+// #define rad_per_sec_to_freq	509.296f  //TMC2208/
 
 #define CW	1
 #define CCW	0
-
-extern volatile uint32_t DDA_cnt_L;
-extern volatile uint32_t DDA_cnt_R;
-
-extern volatile uint32_t L_motor_desired_freq;
-extern volatile uint32_t R_motor_desired_freq;
 
 inline void cli_timer(void)
 {
