@@ -37,7 +37,8 @@ inline void sei_timer(void)
 }
 
 void init_step_motor(void);
-void control_motor_direction(uint8_t l_motor_dir, uint8_t r_motor_dir);
+void control_L_motor_direction(uint8_t l_motor_dir);
+void control_R_motor_direction(uint8_t r_motor_dir);
 void control_motor_speed(float L_motor_speed, float R_motor_speed);
 
 #endif

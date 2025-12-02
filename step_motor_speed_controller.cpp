@@ -52,21 +52,27 @@ void init_step_motor(void)
   init_step_motor_pins();
 }
 
-void control_motor_direction(uint8_t l_motor_dir, uint8_t r_motor_dir)
+void control_L_motor_direction(uint8_t l_motor_dir)
 {
-  cli_timer();
+  // cli_timer();
   if (l_motor_dir == CW) {
     PORTD |= _BV(L_MOTOR_DIR);
   } else {
     PORTD &= ~_BV(L_MOTOR_DIR);
   }
+  // sei_timer();
+}
+
+void control_R_motor_direction(uint8_t r_motor_dir)
+{
+  // cli_timer();
 
   if (r_motor_dir == CW) {
     PORTD |= _BV(R_MOTOR_DIR);
   } else {
     PORTD &= ~_BV(R_MOTOR_DIR);
   }
-  sei_timer();
+  // sei_timer();
 }
 
 void control_motor_speed(float L_motor_speed, float R_motor_speed) 
